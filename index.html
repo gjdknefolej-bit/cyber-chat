@@ -4,38 +4,25 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0e1621" />
-  <title>CyberGram — مراسلة لحظية</title>
+  <title>CyberGram — غرف خاصة مشفّرة</title>
   <style>
     :root {
-      --bg: #0e1621;
-      --panel: #17212b;
-      --panel-2: #242f3d;
-      --text: #f5f5f5;
-      --muted: #8b9bb0;
-      --accent: #2aabee;
-      --bubble-out: #2b5278;
-      --bubble-in: #182533;
-      --border: rgba(255, 255, 255, 0.08);
+      --bg: #0e1621; --panel: #17212b; --panel-2: #242f3d; --text: #f5f5f5;
+      --muted: #8b9bb0; --accent: #2aabee; --danger: #ef4444; --ok: #22c55e;
+      --warn: #f59e0b; --bubble-out: #2b5278; --bubble-in: #182533;
+      --border: rgba(255,255,255,0.08);
     }
-
     body.light {
-      --bg: #e6ebee;
-      --panel: #ffffff;
-      --panel-2: #f1f5f9;
-      --text: #0f172a;
-      --muted: #64748b;
-      --accent: #2481cc;
-      --bubble-out: #effdde;
-      --bubble-in: #ffffff;
-      --border: rgba(15, 23, 42, 0.1);
+      --bg: #e6ebee; --panel: #ffffff; --panel-2: #f1f5f9; --text: #0f172a;
+      --muted: #64748b; --accent: #2481cc; --bubble-out: #effdde; --bubble-in: #ffffff;
+      --border: rgba(15,23,42,0.1);
     }
-
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 
     #lockScreen {
-      position: fixed; inset: 0; background: var(--bg); z-index: 50;
-      display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px;
+      position: fixed; inset: 0; background: var(--bg); z-index: 90; display: none;
+      flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px;
     }
     #lockScreen.active { display: flex; }
     #lockScreen input {
@@ -44,35 +31,39 @@
     }
 
     .app { display: flex; flex: 1; height: 100%; overflow: hidden; }
-    .sidebar {
-      width: 350px; max-width: 100%; background: var(--panel); border-left: 1px solid var(--border);
-      display: flex; flex-direction: column;
-    }
-    .chat-area { flex: 1; display: flex; flex-direction: column; background: var(--bg); }
+    .sidebar { width: 375px; max-width: 100%; background: var(--panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; }
+    .chat-area { flex: 1; display: flex; flex-direction: column; background: var(--bg); min-width: 0; }
 
     .topbar {
-      height: 58px; padding: 0 14px; background: var(--panel); border-bottom: 1px solid var(--border);
+      height: 60px; padding: 0 12px; background: var(--panel); border-bottom: 1px solid var(--border);
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
-    .topbar-title { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+    .topbar-title { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .topbar-title span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(42,171,238,0.16); color: var(--accent); cursor: pointer; }
-    .badge.live { background: rgba(34,197,94,0.18); color: #22c55e; }
+    .badge.live { background: rgba(34,197,94,0.18); color: var(--ok); }
 
     .icon-btn {
       border: 0; background: var(--panel-2); color: var(--text); border-radius: 10px;
-      padding: 7px 10px; cursor: pointer; font-size: 13px;
+      padding: 7px 10px; cursor: pointer; font-size: 13px; white-space: nowrap;
     }
-    .icon-btn:hover { opacity: 0.9; }
+    .icon-btn:hover { opacity: 0.92; }
+    .icon-btn.recording { background: rgba(239,68,68,0.25); color: #fca5a5; border: 1px solid var(--danger); }
+    .icon-btn.danger { background: rgba(239,68,68,0.18); color: #fca5a5; }
+    .icon-btn.primary { background: var(--accent); color: #fff; font-weight: 700; }
 
-    .live-bar {
+    .profile-bar {
       padding: 8px 10px; background: var(--panel-2); border-bottom: 1px solid var(--border);
-      display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; font-size: 12px;
+      display: grid; grid-template-columns: 1fr auto auto; gap: 6px;
     }
-    .live-bar input {
-      padding: 6px 9px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--panel); color: var(--text); outline: none; font-size: 12px;
+    .profile-bar input, .field input, .field select {
+      padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--panel); color: var(--text); outline: none; font-size: 13px; width: 100%;
     }
-
+    .status-bar {
+      padding: 5px 12px; font-size: 11px; color: var(--muted); background: var(--panel);
+      border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; gap: 8px;
+    }
     .search-box { padding: 10px; border-bottom: 1px solid var(--border); display: flex; gap: 8px; }
     .search-box input {
       flex: 1; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--border);
@@ -81,19 +72,21 @@
 
     .chat-list { flex: 1; overflow-y: auto; }
     .chat-item {
-      padding: 12px 14px; display: flex; gap: 12px; align-items: center; cursor: pointer;
+      padding: 11px 14px; display: flex; gap: 11px; align-items: center; cursor: pointer;
       border-bottom: 1px solid var(--border);
     }
     .chat-item.active, .chat-item:hover { background: var(--panel-2); }
     .avatar {
       width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: #fff;
-      display: grid; place-items: center; font-weight: 700; flex-shrink: 0;
+      display: grid; place-items: center; font-weight: 700; flex-shrink: 0; overflow: hidden;
     }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
     .chat-meta { flex: 1; min-width: 0; }
     .chat-row { display: flex; justify-content: space-between; gap: 8px; }
-    .chat-name { font-weight: 600; }
+    .chat-name { font-weight: 600; display: flex; align-items: center; gap: 6px; }
     .chat-time { font-size: 11px; color: var(--muted); }
     .chat-preview { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
+    .tag-owner { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: rgba(245,158,11,0.2); color: #fcd34d; }
 
     .messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
     .msg {
@@ -102,22 +95,47 @@
     }
     .msg.out { align-self: flex-start; background: var(--bubble-out); }
     .msg.in { align-self: flex-end; background: var(--bubble-in); border: 1px solid var(--border); }
+    .msg.sys { align-self: center; background: var(--panel-2); color: var(--muted); font-size: 12px; border-radius: 999px; padding: 5px 12px; }
     .msg-sender { font-size: 11px; color: var(--accent); font-weight: 700; margin-bottom: 2px; }
     .msg img { max-width: 240px; border-radius: 10px; display: block; margin-bottom: 6px; }
+    .msg audio { width: 230px; max-width: 100%; margin: 4px 0; }
     .msg-time { font-size: 10px; color: var(--muted); margin-top: 4px; text-align: left; }
 
     .composer {
       padding: 10px 12px; background: var(--panel); border-top: 1px solid var(--border);
-      display: flex; gap: 8px; align-items: center;
+      display: flex; gap: 6px; align-items: center;
     }
     .composer input[type="text"] {
-      flex: 1; padding: 11px 14px; border-radius: 20px; border: 1px solid var(--border);
+      flex: 1; min-width: 0; padding: 11px 14px; border-radius: 20px; border: 1px solid var(--border);
       background: var(--panel-2); color: var(--text); outline: none;
     }
-    .send-btn {
-      border: 0; background: var(--accent); color: #fff; font-weight: 700;
-      padding: 10px 16px; border-radius: 20px; cursor: pointer;
+    .send-btn { border: 0; background: var(--accent); color: #fff; font-weight: 700; padding: 10px 15px; border-radius: 20px; cursor: pointer; }
+
+    .modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.68); z-index: 70;
+      display: none; align-items: center; justify-content: center; padding: 16px;
     }
+    .modal.active { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 470px; max-height: 90dvh; overflow-y: auto;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      padding: 18px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
+    .modal-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; }
+    .modal-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+    .pill { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: var(--panel-2); color: var(--accent); }
+    .secret-box {
+      padding: 12px; border-radius: 12px; background: var(--panel-2); border: 1px dashed var(--accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; letter-spacing: 1px;
+      text-align: center; user-select: all; word-break: break-all;
+    }
+    .member-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 8px 10px; border-radius: 10px; background: var(--panel-2); font-size: 13px;
+    }
+    .video-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    video { width: 100%; aspect-ratio: 4/3; background: #000; border-radius: 12px; object-fit: cover; }
 
     .back-btn { display: none; }
     @media (max-width: 760px) {
@@ -137,51 +155,209 @@
     <button class="send-btn" onclick="unlockApp()">فتح</button>
   </div>
 
+  <!-- إنشاء غرفة خاصة جديدة -->
+  <div id="createRoomModal" class="modal" onclick="if(event.target===this)closeModal('createRoomModal')">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>➕ إنشاء غرفة خاصة</strong>
+        <button class="icon-btn" onclick="closeModal('createRoomModal')">✕</button>
+      </div>
+      <div class="field">
+        <label>اسم الغرفة</label>
+        <input id="newRoomName" type="text" placeholder="مثال: فريق الأمن السيبراني" />
+      </div>
+      <div class="field">
+        <label>صورة الغرفة (اختياري)</label>
+        <input id="newRoomPhotoFile" type="file" accept="image/*" onchange="previewNewRoomPhoto(event)" />
+        <div style="display:flex;align-items:center;gap:10px;margin-top:4px;">
+          <div id="newRoomPhotoPreview" class="avatar">🛡️</div>
+          <span style="font-size:12px;color:var(--muted);">تظهر للمنشئ والأعضاء</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>رمز الدخول القوي (10–20 حرفاً/رقماً/رمزاً)</label>
+        <div style="display:flex;gap:6px;">
+          <input id="newRoomCode" type="text" readonly />
+          <button class="icon-btn" type="button" onclick="regenerateCreateCode()">🎲 جديد</button>
+        </div>
+        <div style="color:#fcd34d;font-size:12px;margin-top:4px;">⚠️ انسخ رمز الغرفة واحفظه — لن يُعرض لك بنفس الوضوح بعد الإغلاق.</div>
+      </div>
+      <div class="modal-actions">
+        <button class="icon-btn" onclick="copyText(document.getElementById('newRoomCode').value)">📋 نسخ الرمز</button>
+        <button class="icon-btn primary" onclick="submitCreateRoom()">إنشاء الغرفة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة حفظ الرمز بعد الإنشاء -->
+  <div id="codeSavedModal" class="modal">
+    <div class="modal-card">
+      <strong>🔐 انسخ رمز الغرفة واحفظه</strong>
+      <p style="margin:0;font-size:13px;color:var(--muted);line-height:1.6;">
+        هذا الرمز مطلوب لدخول الأعضاء المحددين إلى الغرفة. احتفظ به في مكان آمن وشاركه فقط مع من تثق به.
+      </p>
+      <div id="savedCodeBox" class="secret-box"></div>
+      <div class="modal-actions">
+        <button class="icon-btn" onclick="copyText(document.getElementById('savedCodeBox').textContent)">📋 نسخ الرمز</button>
+        <button class="icon-btn primary" onclick="closeModal('codeSavedModal')">تم الحفظ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- الانضمام إلى غرفة خاصة بالرمز -->
+  <div id="joinRoomModal" class="modal" onclick="if(event.target===this)closeModal('joinRoomModal')">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>🔑 دخول غرفة خاصة</strong>
+        <button class="icon-btn" onclick="closeModal('joinRoomModal')">✕</button>
+      </div>
+      <div class="field">
+        <label>معرّف أو اسم الغرفة (Room ID)</label>
+        <input id="joinRoomId" type="text" placeholder="مثال: room_a1b2c3d4" />
+      </div>
+      <div class="field">
+        <label>رمز الدخول السري</label>
+        <input id="joinRoomCode" type="password" placeholder="أدخل الرمز المكون من 10 إلى 20 خانة" />
+      </div>
+      <p style="margin:0;font-size:12px;color:var(--muted);">
+        ملاحظة: كعضو جديد لن ترى المحادثات القديمة قبل لحظة دخولك، وستبدأ من جديد.
+      </p>
+      <div class="modal-actions">
+        <button class="icon-btn primary" onclick="submitJoinRoom()">دخول الغرفة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- إدارة الغرفة والأعضاء (للمنشئ وللاطلاع) -->
+  <div id="roomManageModal" class="modal" onclick="if(event.target===this)closeModal('roomManageModal')">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong id="manageTitle">⚙️ تفاصيل الغرفة</strong>
+        <button class="icon-btn" onclick="closeModal('roomManageModal')">✕</button>
+      </div>
+      <div class="modal-row">
+        <span>معرّف الغرفة (ID)</span>
+        <span id="manageRoomId" class="pill">—</span>
+      </div>
+      <div id="ownerControls" style="display:none;flex-direction:column;gap:10px;">
+        <div class="field">
+          <label>تغيير اسم الغرفة</label>
+          <div style="display:flex;gap:6px;">
+            <input id="editRoomNameInput" type="text" />
+            <button class="icon-btn primary" onclick="saveRoomName()">حفظ</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>تغيير صورة الغرفة</label>
+          <input type="file" accept="image/*" onchange="updateRoomPhoto(event)" />
+        </div>
+        <div class="modal-row">
+          <span>قفل الكتابة للأعضاء</span>
+          <button id="lockChatBtn" class="icon-btn" onclick="toggleRoomLock()">تبديل</button>
+        </div>
+        <div class="modal-actions">
+          <button class="icon-btn" onclick="rotateRoomCode()">🔄 تدوير الرمز</button>
+          <button class="icon-btn danger" onclick="deleteCurrentRoom()">🗑️ حذف الغرفة</button>
+        </div>
+      </div>
+      <div>
+        <strong style="font-size:13px;">👥 الأعضاء المتواجدون</strong>
+        <div id="membersList" style="display:flex;flex-direction:column;gap:6px;margin-top:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- إعدادات الأمان -->
+  <div id="securityModal" class="modal" onclick="if(event.target===this)closeModal('securityModal')">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>🛡️ إعدادات الأمان (Security)</strong>
+        <button class="icon-btn" onclick="closeModal('securityModal')">✕</button>
+      </div>
+      <div class="modal-row"><span>المصادقة</span><span id="secAuthBadge" class="pill">غير متصل</span></div>
+      <div class="modal-row"><span>التشفير</span><span class="pill">AES-GCM 256 + PBKDF2</span></div>
+      <div class="modal-row"><span>معرّف الجهاز</span><span id="secClientId" class="pill">—</span></div>
+      <div class="modal-row"><span>قفل PIN</span><button class="icon-btn" onclick="togglePin()">تفعيل / إلغاء</button></div>
+      <div class="modal-actions">
+        <button class="icon-btn" onclick="rotateClientId()">تغيير هوية الجهاز</button>
+        <button class="icon-btn danger" onclick="resetLocalData()">مسح بيانات الجهاز</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة الاتصال -->
+  <div id="callModal" class="modal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong id="callTitle">📞 اتصال</strong>
+        <span id="callStatus" class="pill">جاري التحضير...</span>
+      </div>
+      <div id="videoBox" class="video-grid">
+        <video id="localVideo" autoplay playsinline muted></video>
+        <video id="remoteVideo" autoplay playsinline></video>
+      </div>
+      <div class="modal-actions" style="justify-content:center;">
+        <button id="muteBtn" class="icon-btn" onclick="toggleMuteCall()">🎙️ كتم</button>
+        <button id="camBtn" class="icon-btn" onclick="toggleCamCall()">📷 الكاميرا</button>
+        <button class="icon-btn danger" onclick="hangupCall()">📴 إنهاء</button>
+      </div>
+    </div>
+  </div>
+
   <div class="app">
     <aside class="sidebar">
       <div class="topbar">
         <div class="topbar-title">
           CyberGram
-          <span id="modeBadge" class="badge live" onclick="toggleMode()" title="تبديل بين لحظي ومحلي">لحظي</span>
+          <span class="badge live">مشفر</span>
         </div>
-        <div style="display:flex;gap:6px;">
+        <div style="display:flex;gap:5px;">
+          <button class="icon-btn" onclick="openJoinRoomModal()" title="دخول غرفة بالرمز">🔑</button>
+          <button class="icon-btn primary" onclick="openCreateRoomModal()" title="إنشاء غرفة">+ غرفة</button>
+          <button class="icon-btn" onclick="openSecurityModal()" title="إعدادات الأمان">🛡️</button>
           <button class="icon-btn" onclick="toggleTheme()" title="الوضع">🌓</button>
-          <button class="icon-btn" onclick="togglePin()" title="قفل PIN">🔒</button>
-          <button class="icon-btn" onclick="exportData()" title="تصدير JSON">⬇️</button>
-          <button class="icon-btn" onclick="document.getElementById('importFile').click()" title="استيراد JSON">⬆️</button>
-          <input id="importFile" type="file" accept="application/json" hidden onchange="importData(event)" />
         </div>
       </div>
 
-      <div class="live-bar">
-        <input id="userNameInput" type="text" placeholder="اسمك (مثلاً: علي)" onchange="updateLiveSettings()" />
-        <input id="roomIdInput" type="text" placeholder="رمز الغرفة (room-1)" onchange="updateLiveSettings()" />
-        <button class="icon-btn" onclick="reconnectRoom()">ربط</button>
+      <div class="profile-bar">
+        <input id="userNameInput" type="text" placeholder="اسمك الظاهر للأعضاء" onchange="saveProfileName()" />
+        <button class="icon-btn" onclick="togglePin()" title="قفل PIN">🔒</button>
+        <button class="icon-btn" onclick="exportData()" title="تصدير">⬇️</button>
+      </div>
+
+      <div class="status-bar">
+        <span id="authStatus">جاري تسجيل الدخول المجهول...</span>
+        <span id="recTimer"></span>
       </div>
 
       <div class="search-box">
-        <input id="searchInput" type="text" placeholder="ابحث عن محادثة..." oninput="renderChats()" />
-        <button class="icon-btn" onclick="newChat()">+ جديد</button>
+        <input id="searchInput" type="text" placeholder="ابحث عن غرفة..." oninput="renderRooms()" />
       </div>
 
-      <div id="chatList" class="chat-list"></div>
+      <div id="roomList" class="chat-list"></div>
     </aside>
 
     <section class="chat-area">
       <div class="topbar">
         <div class="topbar-title">
           <button class="icon-btn back-btn" onclick="closeChat()">←</button>
-          <span id="activeTitle">اختر محادثة</span>
+          <div id="activeAvatar" class="avatar" style="width:36px;height:36px;font-size:14px;">C</div>
+          <span id="activeTitle">اختر أو أنشئ غرفة</span>
         </div>
-        <button class="icon-btn" onclick="simulateReply()">رد تجريبي</button>
+        <div style="display:flex;gap:6px;">
+          <button class="icon-btn" onclick="openManageModal()" title="الأعضاء وإدارة الغرفة">👥</button>
+          <button class="icon-btn" onclick="startCall('audio')" title="اتصال صوتي">📞</button>
+          <button class="icon-btn" onclick="startCall('video')" title="اتصال كاميرا">📹</button>
+        </div>
       </div>
 
       <div id="messages" class="messages"></div>
 
       <form class="composer" onsubmit="sendMessage(event)">
-        <button type="button" class="icon-btn" onclick="document.getElementById('imgInput').click()">📎</button>
+        <button type="button" class="icon-btn" onclick="document.getElementById('imgInput').click()" title="إرفاق صورة">📎</button>
         <input id="imgInput" type="file" accept="image/*" hidden onchange="sendImage(event)" />
-        <input id="msgInput" type="text" placeholder="اكتب رسالة..." autocomplete="off" />
+        <button id="micBtn" type="button" class="icon-btn" onclick="toggleVoiceRecord()" title="تسجيل صوت">🎤</button>
+        <input id="msgInput" type="text" placeholder="اكتب رسالة مشفّرة..." autocomplete="off" />
         <button class="send-btn" type="submit">إرسال</button>
       </form>
     </section>
@@ -189,7 +365,8 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js";
-    import { getDatabase, ref, push, onValue, off } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-database.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-auth.js";
+    import { getDatabase, ref, push, set, update, remove, onValue, off } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCTXN-aEqsJRLIV3xeqFPnwDe4orezxhIU",
@@ -202,289 +379,555 @@
     };
 
     const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
     const db = getDatabase(app);
 
-    const STORAGE_KEY = "cybergram_v2";
-    const clientId = localStorage.getItem("cybergram_client_id") || ("u_" + Math.random().toString(36).slice(2, 9));
+    const STORAGE_KEY = "cybergram_v3";
+    let clientId = localStorage.getItem("cybergram_client_id") || ("u_" + Math.random().toString(36).slice(2, 9));
     localStorage.setItem("cybergram_client_id", clientId);
 
     const defaultState = {
-      mode: "live",
       theme: "dark",
       pin: "",
       username: "مستخدم",
-      roomId: "room-1",
-      activeId: "room-1",
-      chats: [
-        { id: "room-1", name: "غرفة الاختبار اللحظية (room-1)", messages: [] },
-        { id: "c2", name: "ملاحظات مشفّرة (محلية)", messages: [{ id: 1, dir: "out", text: "الوضع المحلي يعمل بدون إنترنت.", time: "أمس" }] }
-      ]
+      activeRoomId: "",
+      joinedRooms: {} // roomId -> { code, joinedAt }
     };
 
     let state = loadState();
-    let liveMessages = [];
-    let currentRef = null;
+    let roomsMeta = {};
+    let currentMessages = [];
+    let currentMembers = {};
+    let activeMetaRef = null, activeMsgsRef = null, activeMembersRef = null, activeCallsRef = null;
+    let isAuthed = false;
+    let newRoomPhotoData = "";
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         return raw ? { ...defaultState, ...JSON.parse(raw) } : structuredClone(defaultState);
-      } catch {
-        return structuredClone(defaultState);
-      }
+      } catch { return structuredClone(defaultState); }
+    }
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function nowTime() { return new Date().toLocaleTimeString("ar-IQ", { hour: "2-digit", minute: "2-digit" }); }
+    function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+
+    function toB64(buf) {
+      const b = new Uint8Array(buf); let bin = "";
+      for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode(...b.subarray(i, i + 0x8000));
+      return btoa(bin);
+    }
+    function fromB64(b64) {
+      const bin = atob(b64); const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
     }
 
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    function generateStrongCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%^&*_-+=";
+      const len = 14 + (crypto.getRandomValues(new Uint8Array(1))[0] % 7); // 14..20
+      const rnd = crypto.getRandomValues(new Uint8Array(len));
+      return Array.from(rnd, n => chars[n % chars.length]).join("");
     }
 
-    function nowTime() {
-      return new Date().toLocaleTimeString("ar-IQ", { hour: "2-digit", minute: "2-digit" });
+    async function sha256Hex(text) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, "0")).join("");
     }
 
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, s => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[s]));
+    async function deriveRoomKey(roomId, code) {
+      const enc = new TextEncoder();
+      const mat = await crypto.subtle.importKey("raw", enc.encode(`${roomId}::${code}`), "PBKDF2", false, ["deriveKey"]);
+      return crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt: enc.encode(`cybergram-room:${roomId}`), iterations: 150000, hash: "SHA-256" },
+        mat, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
+      );
+    }
+    async function encryptPayload(obj, roomId, code) {
+      const key = await deriveRoomKey(roomId, code);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(obj)));
+      return { v: 1, iv: toB64(iv), ct: toB64(ct) };
+    }
+    async function decryptPayload(enc, roomId, code) {
+      const key = await deriveRoomKey(roomId, code);
+      const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(enc.iv) }, key, fromB64(enc.ct));
+      return JSON.parse(new TextDecoder().decode(pt));
     }
 
-    function applyTheme() {
-      document.body.classList.toggle("light", state.theme === "light");
-    }
+    function applyTheme() { document.body.classList.toggle("light", state.theme === "light"); }
+    function setStatus(t) { document.getElementById("authStatus").textContent = t; }
 
-    function updateModeBadge() {
-      const badge = document.getElementById("modeBadge");
-      const isLive = state.mode === "live";
-      badge.textContent = isLive ? "لحظي" : "محلي";
-      badge.classList.toggle("live", isLive);
-    }
+    window.openModal = (id) => document.getElementById(id).classList.add("active");
+    window.closeModal = (id) => document.getElementById(id).classList.remove("active");
+    window.copyText = async (txt) => {
+      try { await navigator.clipboard.writeText(txt); alert("تم نسخ الرمز بنجاح."); }
+      catch { alert("انسخ الرمز يدوياً: " + txt); }
+    };
 
-    function bindRoomListener() {
-      if (currentRef) off(currentRef);
-      const room = (state.roomId || "room-1").trim();
-      currentRef = ref(db, `rooms/${room}/messages`);
-      onValue(currentRef, (snap) => {
+    window.openCreateRoomModal = () => {
+      newRoomPhotoData = "";
+      document.getElementById("newRoomName").value = "";
+      document.getElementById("newRoomPhotoFile").value = "";
+      document.getElementById("newRoomPhotoPreview").innerHTML = "🛡️";
+      document.getElementById("newRoomCode").value = generateStrongCode();
+      openModal("createRoomModal");
+    };
+    window.regenerateCreateCode = () => {
+      document.getElementById("newRoomCode").value = generateStrongCode();
+    };
+    window.previewNewRoomPhoto = (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        newRoomPhotoData = r.result;
+        document.getElementById("newRoomPhotoPreview").innerHTML = `<img src="${r.result}" alt="" />`;
+      };
+      r.readAsDataURL(f);
+    };
+
+    window.submitCreateRoom = async () => {
+      if (!isAuthed) return alert("انتظر تسجيل الدخول المجهول.");
+      const name = (document.getElementById("newRoomName").value || "").trim() || "غرفة خاصة";
+      const code = document.getElementById("newRoomCode").value;
+      const roomId = "room_" + Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(16).padStart(2, "0")).join("");
+      const codeHash = await sha256Hex(`${roomId}:${code}`);
+      const now = Date.now();
+
+      await set(ref(db, `rooms/${roomId}/meta`), {
+        name, photo: newRoomPhotoData, ownerId: clientId, codeHash, locked: false, createdAt: now
+      });
+      await set(ref(db, `rooms/${roomId}/members/${clientId}`), {
+        name: state.username || "المنشئ", role: "owner", joinedAt: now, lastSeen: now
+      });
+
+      state.joinedRooms[roomId] = { code, joinedAt: 0 };
+      state.activeRoomId = roomId;
+      saveState();
+      closeModal("createRoomModal");
+      document.getElementById("savedCodeBox").textContent = code;
+      openModal("codeSavedModal");
+      bindActiveRoom();
+    };
+
+    window.openJoinRoomModal = () => {
+      document.getElementById("joinRoomId").value = "";
+      document.getElementById("joinRoomCode").value = "";
+      openModal("joinRoomModal");
+    };
+
+    window.submitJoinRoom = async () => {
+      if (!isAuthed) return alert("انتظر تسجيل الدخول المجهول.");
+      const roomId = (document.getElementById("joinRoomId").value || "").trim();
+      const code = (document.getElementById("joinRoomCode").value || "").trim();
+      if (!roomId || !code) return alert("أدخل معرّف الغرفة والرمز.");
+
+      const meta = roomsMeta[roomId];
+      if (!meta) return alert("الغرفة غير موجودة أو لم تُحمّل بعد.");
+      const hash = await sha256Hex(`${roomId}:${code}`);
+      if (hash !== meta.codeHash) return alert("رمز الدخول غير صحيح.");
+
+      const now = Date.now();
+      const existing = state.joinedRooms[roomId];
+      const joinedAt = existing ? existing.joinedAt : now;
+
+      await set(ref(db, `rooms/${roomId}/members/${clientId}`), {
+        name: state.username || "عضو",
+        role: meta.ownerId === clientId ? "owner" : "member",
+        joinedAt,
+        lastSeen: now
+      });
+
+      state.joinedRooms[roomId] = { code, joinedAt };
+      state.activeRoomId = roomId;
+      saveState();
+      closeModal("joinRoomModal");
+      bindActiveRoom();
+    };
+
+    function bindRoomsIndex() {
+      onValue(ref(db, "rooms"), (snap) => {
         const val = snap.val() || {};
-        liveMessages = Object.entries(val).map(([key, m]) => ({
-          id: key,
-          senderId: m.senderId,
-          senderName: m.senderName || "مجهول",
-          text: m.text || "",
-          img: m.img || "",
-          time: m.time || "",
-          dir: m.senderId === clientId ? "out" : "in"
-        }));
-        const roomChat = state.chats.find(c => c.id === "room-1");
-        if (roomChat) roomChat.name = `غرفة الاختبار اللحظية (${room})`;
-        renderAll();
+        roomsMeta = {};
+        Object.entries(val).forEach(([id, obj]) => {
+          if (obj && obj.meta) roomsMeta[id] = obj.meta;
+        });
+        renderRooms();
+        if (!state.activeRoomId) {
+          const first = Object.keys(state.joinedRooms)[0];
+          if (first) { state.activeRoomId = first; saveState(); bindActiveRoom(); }
+        }
       });
     }
 
-    function getActiveChat() {
-      return state.chats.find(c => c.id === state.activeId) || state.chats[0];
+    function bindActiveRoom() {
+      if (activeMetaRef) off(activeMetaRef);
+      if (activeMsgsRef) off(activeMsgsRef);
+      if (activeMembersRef) off(activeMembersRef);
+      if (activeCallsRef) off(activeCallsRef);
+
+      const roomId = state.activeRoomId;
+      if (!roomId || !state.joinedRooms[roomId]) { renderHeader(); renderMessages(); return; }
+
+      const joinInfo = state.joinedRooms[roomId];
+      activeMetaRef = ref(db, `rooms/${roomId}/meta`);
+      onValue(activeMetaRef, (snap) => {
+        const m = snap.val();
+        if (!m) {
+          delete state.joinedRooms[roomId];
+          state.activeRoomId = Object.keys(state.joinedRooms)[0] || "";
+          saveState();
+          renderRooms(); renderHeader(); renderMessages();
+          return;
+        }
+        roomsMeta[roomId] = m;
+        renderRooms(); renderHeader();
+      });
+
+      activeMembersRef = ref(db, `rooms/${roomId}/members`);
+      onValue(activeMembersRef, (snap) => {
+        currentMembers = snap.val() || {};
+        if (!currentMembers[clientId]) {
+          // تم طرد العضو من قبل المنشئ
+          delete state.joinedRooms[roomId];
+          state.activeRoomId = Object.keys(state.joinedRooms)[0] || "";
+          saveState();
+          alert("تمت إزالتك من الغرفة بواسطة المنشئ.");
+          renderRooms(); renderHeader(); renderMessages();
+          return;
+        }
+        renderMembersModal();
+      });
+
+      activeMsgsRef = ref(db, `rooms/${roomId}/messages`);
+      onValue(activeMsgsRef, async (snap) => {
+        const raw = Object.entries(snap.val() || {});
+        const filtered = raw.filter(([, m]) => (m.createdAt || 0) >= (joinInfo.joinedAt || 0));
+        currentMessages = await Promise.all(filtered.map(async ([key, m]) => {
+          if (m.type === "system") return { id: key, type: "system", text: m.text || "", time: m.time || "" };
+          const dir = m.senderId === clientId ? "out" : "in";
+          let payload = { text: m.text || "", img: m.img || "", audio: m.audio || "" };
+          if (m.enc) {
+            try { payload = await decryptPayload(m.enc, roomId, joinInfo.code); }
+            catch { payload = { text: "⚠️ تعذر فك التشفير", img: "", audio: "" }; }
+          }
+          return { id: key, dir, senderName: m.senderName || "عضو", time: m.time || "", ...payload };
+        }));
+        renderMessages();
+      });
+
+      activeCallsRef = ref(db, `rooms/${roomId}/calls`);
+      onValue(activeCallsRef, async (snap) => {
+        const data = snap.val();
+        if (!data || data.from === clientId) return;
+        if (data.type === "offer" && !pc) {
+          if (confirm(`اتصال ${data.media === "video" ? "كاميرا" : "صوتي"} وارد من ${data.senderName || "عضو"} — قبول؟`)) {
+            await acceptIncomingCall(data);
+          }
+        } else if (data.type === "answer" && pc && !pc.currentRemoteDescription) {
+          await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+          document.getElementById("callStatus").textContent = "متصل";
+        } else if (data.type === "candidate" && pc && data.candidate) {
+          try { await pc.addIceCandidate(new RTCIceCandidate(data.candidate)); } catch {}
+        } else if (data.type === "hangup") {
+          cleanupCallUI();
+        }
+      });
     }
 
-    window.toggleMode = function () {
-      state.mode = state.mode === "live" ? "local" : "live";
-      saveState();
-      updateModeBadge();
-      renderAll();
-    };
-
-    window.updateLiveSettings = function () {
-      state.username = (document.getElementById("userNameInput").value || "مستخدم").trim();
-      state.roomId = (document.getElementById("roomIdInput").value || "room-1").trim();
-      saveState();
-    };
-
-    window.reconnectRoom = function () {
-      updateLiveSettings();
-      state.activeId = "room-1";
-      saveState();
-      bindRoomListener();
-      renderAll();
-    };
-
-    window.toggleTheme = function () {
-      state.theme = state.theme === "dark" ? "light" : "dark";
-      applyTheme();
-      saveState();
-    };
-
-    window.togglePin = function () {
-      if (state.pin) {
-        if (confirm("إلغاء قفل PIN؟")) { state.pin = ""; saveState(); alert("تم إلغاء القفل."); }
+    function renderRooms() {
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const box = document.getElementById("roomList");
+      const ids = Object.keys(state.joinedRooms).filter(id => {
+        const m = roomsMeta[id];
+        return m && m.name.toLowerCase().includes(q);
+      });
+      if (!ids.length) {
+        box.innerHTML = `<div style="padding:20px;color:var(--muted);font-size:13px;text-align:center;">لا توجد غرف منضم إليها بعد. اضغط <b>+ غرفة</b> أو <b>🔑</b>.</div>`;
         return;
       }
-      const p = prompt("أدخل رمز PIN من 4 إلى 6 أرقام:");
-      if (p && /^\d{4,6}$/.test(p)) {
-        state.pin = p;
-        saveState();
-        document.getElementById("lockScreen").classList.add("active");
-      } else if (p !== null) {
-        alert("الرمز يجب أن يكون أرقاماً فقط (4-6).");
-      }
-    };
-
-    window.unlockApp = function () {
-      const val = document.getElementById("pinInput").value;
-      if (val === state.pin) {
-        document.getElementById("lockScreen").classList.remove("active");
-        document.getElementById("pinInput").value = "";
-      } else {
-        alert("رمز PIN غير صحيح.");
-      }
-    };
-
-    window.newChat = function () {
-      const name = prompt("اسم المحادثة أو الشخص:");
-      if (!name || !name.trim()) return;
-      const id = "c_" + Date.now();
-      state.chats.unshift({ id, name: name.trim(), messages: [] });
-      state.activeId = id;
-      saveState();
-      renderAll();
-      document.body.classList.add("chat-open");
-    };
-
-    window.openChat = function (id) {
-      state.activeId = id;
-      saveState();
-      renderAll();
-      document.body.classList.add("chat-open");
-    };
-
-    window.closeChat = function () {
-      document.body.classList.remove("chat-open");
-    };
-
-    async function pushPayload(payload) {
-      const chat = getActiveChat();
-      if (!chat) return;
-
-      if (state.mode === "live" && chat.id === "room-1") {
-        const room = (state.roomId || "room-1").trim();
-        await push(ref(db, `rooms/${room}/messages`), {
-          senderId: clientId,
-          senderName: state.username || "مستخدم",
-          text: payload.text || "",
-          img: payload.img || "",
-          time: nowTime(),
-          createdAt: Date.now()
-        });
-      } else {
-        chat.messages.push({ id: Date.now(), dir: "out", time: nowTime(), ...payload });
-        saveState();
-        renderAll();
-      }
-    }
-
-    window.sendMessage = async function (e) {
-      e.preventDefault();
-      const input = document.getElementById("msgInput");
-      const text = input.value.trim();
-      if (!text) return;
-      input.value = "";
-      await pushPayload({ text });
-    };
-
-    window.sendImage = function (e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async () => {
-        await pushPayload({ img: reader.result, text: file.name });
-      };
-      reader.readAsDataURL(file);
-      e.target.value = "";
-    };
-
-    window.simulateReply = function () {
-      const chat = getActiveChat();
-      if (!chat) return;
-      const replies = ["وصلت الرسالة ✅", "المزامنة اللحظية شغالة!", "جاهز للرفع على GitHub."];
-      chat.messages.push({ id: Date.now(), dir: "in", text: replies[Math.floor(Math.random() * replies.length)], time: nowTime() });
-      saveState();
-      renderAll();
-    };
-
-    window.exportData = function () {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "cybergram-backup.json";
-      a.click();
-    };
-
-    window.importData = function (e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(reader.result);
-          if (Array.isArray(parsed.chats)) {
-            state = { ...defaultState, ...parsed };
-            saveState();
-            applyTheme();
-            renderAll();
-            alert("تم الاستيراد بنجاح.");
-          }
-        } catch { alert("ملف JSON غير صالح."); }
-      };
-      reader.readAsText(file);
-      e.target.value = "";
-    };
-
-    function renderChats() {
-      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
-      const list = document.getElementById("chatList");
-      const filtered = state.chats.filter(c => c.name.toLowerCase().includes(q));
-      list.innerHTML = filtered.map(c => {
-        const msgs = (state.mode === "live" && c.id === "room-1") ? liveMessages : c.messages;
-        const last = msgs[msgs.length - 1];
+      box.innerHTML = ids.map(id => {
+        const m = roomsMeta[id];
+        const isOwner = m.ownerId === clientId;
+        const avatarHtml = m.photo ? `<img src="${m.photo}" alt="" />` : escapeHtml((m.name || "غ")[0]);
         return `
-          <div class="chat-item ${c.id === state.activeId ? "active" : ""}" onclick="openChat('${c.id}')">
-            <div class="avatar">${c.name.trim()[0] || "C"}</div>
+          <div class="chat-item ${id === state.activeRoomId ? "active" : ""}" onclick="selectRoom('${id}')">
+            <div class="avatar">${avatarHtml}</div>
             <div class="chat-meta">
               <div class="chat-row">
-                <span class="chat-name">${escapeHtml(c.name)}</span>
-                <span class="chat-time">${last ? last.time : ""}</span>
+                <span class="chat-name">${escapeHtml(m.name)} ${isOwner ? `<span class="tag-owner">منشئ</span>` : ""}</span>
               </div>
-              <div class="chat-preview">${last ? escapeHtml(last.text || "صورة") : "لا توجد رسائل بعد"}</div>
+              <div class="chat-preview">ID: ${escapeHtml(id)} ${m.locked ? "• 🔒 مقفلة" : ""}</div>
             </div>
           </div>
         `;
       }).join("");
     }
 
+    function renderHeader() {
+      const m = roomsMeta[state.activeRoomId];
+      const av = document.getElementById("activeAvatar");
+      const title = document.getElementById("activeTitle");
+      if (!m) { av.innerHTML = "C"; title.textContent = "اختر أو أنشئ غرفة"; return; }
+      av.innerHTML = m.photo ? `<img src="${m.photo}" alt="" />` : escapeHtml((m.name || "غ")[0]);
+      title.textContent = m.name;
+    }
+
     function renderMessages() {
-      const chat = getActiveChat();
-      document.getElementById("activeTitle").textContent = chat ? chat.name : "اختر محادثة";
       const box = document.getElementById("messages");
-      if (!chat) { box.innerHTML = ""; return; }
-      const msgs = (state.mode === "live" && chat.id === "room-1") ? liveMessages : chat.messages;
-      box.innerHTML = msgs.map(m => `
-        <div class="msg ${m.dir}">
-          ${m.dir === "in" && m.senderName ? `<div class="msg-sender">${escapeHtml(m.senderName)}</div>` : ""}
-          ${m.img ? `<img src="${m.img}" alt="مرفق" />` : ""}
-          <div>${escapeHtml(m.text || "")}</div>
-          <div class="msg-time">${m.time || ""}</div>
-        </div>
-      `).join("");
+      if (!state.activeRoomId) { box.innerHTML = ""; return; }
+      box.innerHTML = currentMessages.map(m => {
+        if (m.type === "system") return `<div class="msg sys">${escapeHtml(m.text)}</div>`;
+        return `
+          <div class="msg ${m.dir}">
+            ${m.dir === "in" ? `<div class="msg-sender">${escapeHtml(m.senderName)}</div>` : ""}
+            ${m.img ? `<img src="${m.img}" alt="مرفق" />` : ""}
+            ${m.audio ? `<audio controls src="${m.audio}"></audio>` : ""}
+            <div>${escapeHtml(m.text || "")}</div>
+            <div class="msg-time">${escapeHtml(m.time || "")}</div>
+          </div>
+        `;
+      }).join("");
       box.scrollTop = box.scrollHeight;
     }
 
-    function renderAll() {
-      renderChats();
-      renderMessages();
+    window.selectRoom = (id) => {
+      state.activeRoomId = id; saveState();
+      renderRooms(); renderHeader(); bindActiveRoom();
+      document.body.classList.add("chat-open");
+    };
+    window.closeChat = () => document.body.classList.remove("chat-open");
+
+    async function pushPayload(payload) {
+      const roomId = state.activeRoomId;
+      const m = roomsMeta[roomId];
+      const joinInfo = state.joinedRooms[roomId];
+      if (!roomId || !m || !joinInfo) return alert("اختر غرفة أولاً.");
+      if (m.locked && m.ownerId !== clientId) return alert("المنشئ أوقف الكتابة في هذه الغرفة.");
+      const enc = await encryptPayload({ text: payload.text || "", img: payload.img || "", audio: payload.audio || "" }, roomId, joinInfo.code);
+      await push(ref(db, `rooms/${roomId}/messages`), {
+        senderId: clientId, senderName: state.username || "عضو", enc, time: nowTime(), createdAt: Date.now()
+      });
     }
 
+    window.sendMessage = async (e) => {
+      e.preventDefault();
+      const inp = document.getElementById("msgInput");
+      const text = inp.value.trim(); if (!text) return;
+      inp.value = ""; await pushPayload({ text });
+    };
+    window.sendImage = (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => pushPayload({ img: r.result, text: f.name });
+      r.readAsDataURL(f); e.target.value = "";
+    };
+
+    // إدارة الغرفة والأعضاء
+    window.openManageModal = () => {
+      const roomId = state.activeRoomId;
+      const m = roomsMeta[roomId];
+      if (!roomId || !m) return;
+      const isOwner = m.ownerId === clientId;
+      document.getElementById("manageTitle").textContent = isOwner ? "👑 إدارة الغرفة (المنشئ)" : "👥 أعضاء الغرفة";
+      document.getElementById("manageRoomId").textContent = roomId;
+      document.getElementById("ownerControls").style.display = isOwner ? "flex" : "none";
+      document.getElementById("editRoomNameInput").value = m.name || "";
+      document.getElementById("lockChatBtn").textContent = m.locked ? "🔓 فتح الكتابة" : "🔒 قفل الكتابة";
+      renderMembersModal();
+      openModal("roomManageModal");
+    };
+
+    function renderMembersModal() {
+      const roomId = state.activeRoomId;
+      const m = roomsMeta[roomId];
+      const isOwner = m && m.ownerId === clientId;
+      const box = document.getElementById("membersList");
+      if (!box) return;
+      const entries = Object.entries(currentMembers || {});
+      box.innerHTML = entries.map(([uid, info]) => `
+        <div class="member-item">
+          <span>${escapeHtml(info.name || "عضو")} ${info.role === "owner" ? `<span class="tag-owner">منشئ</span>` : ""}</span>
+          ${isOwner && uid !== clientId ? `<button class="icon-btn danger" onclick="kickMember('${uid}')">طرد</button>` : ""}
+        </div>
+      `).join("");
+    }
+
+    window.saveRoomName = async () => {
+      const roomId = state.activeRoomId;
+      const name = (document.getElementById("editRoomNameInput").value || "").trim();
+      if (!name) return;
+      await update(ref(db, `rooms/${roomId}/meta`), { name });
+      await push(ref(db, `rooms/${roomId}/messages`), { type: "system", text: `غيّر المنشئ اسم الغرفة إلى "${name}"`, time: nowTime(), createdAt: Date.now() });
+    };
+
+    window.updateRoomPhoto = (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = async () => {
+        await update(ref(db, `rooms/${state.activeRoomId}/meta`), { photo: r.result });
+        alert("تم تحديث صورة الغرفة.");
+      };
+      r.readAsDataURL(f);
+    };
+
+    window.toggleRoomLock = async () => {
+      const roomId = state.activeRoomId;
+      const m = roomsMeta[roomId]; if (!m) return;
+      const locked = !m.locked;
+      await update(ref(db, `rooms/${roomId}/meta`), { locked });
+      document.getElementById("lockChatBtn").textContent = locked ? "🔓 فتح الكتابة" : "🔒 قفل الكتابة";
+    };
+
+    window.rotateRoomCode = async () => {
+      const roomId = state.activeRoomId;
+      if (!confirm("توليد رمز جديد للغرفة؟ الأعضاء الجدد سيحتاجون الرمز الجديد.")) return;
+      const newCode = generateStrongCode();
+      const codeHash = await sha256Hex(`${roomId}:${newCode}`);
+      await update(ref(db, `rooms/${roomId}/meta`), { codeHash });
+      state.joinedRooms[roomId].code = newCode;
+      saveState();
+      document.getElementById("savedCodeBox").textContent = newCode;
+      openModal("codeSavedModal");
+    };
+
+    window.kickMember = async (uid) => {
+      const roomId = state.activeRoomId;
+      if (!confirm("طرد هذا العضو من الغرفة؟")) return;
+      await remove(ref(db, `rooms/${roomId}/members/${uid}`));
+    };
+
+    window.deleteCurrentRoom = async () => {
+      const roomId = state.activeRoomId;
+      if (!confirm("حذف الغرفة نهائياً؟")) return;
+      await remove(ref(db, `rooms/${roomId}`));
+      closeModal("roomManageModal");
+    };
+
+    // تسجيل الصوت
+    let mediaRecorder = null, audioChunks = [], recInterval = null, recSec = 0;
+    window.toggleVoiceRecord = async () => {
+      const btn = document.getElementById("micBtn");
+      if (!mediaRecorder || mediaRecorder.state === "inactive") {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          audioChunks = [];
+          mediaRecorder = new MediaRecorder(stream);
+          mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunks.push(e.data); };
+          mediaRecorder.onstop = () => {
+            stream.getTracks().forEach(t => t.stop());
+            clearInterval(recInterval);
+            document.getElementById("recTimer").textContent = "";
+            btn.classList.remove("recording");
+            const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+            const r = new FileReader();
+            r.onload = () => pushPayload({ audio: r.result, text: "رسالة صوتية" });
+            r.readAsDataURL(blob);
+          };
+          mediaRecorder.start(); recSec = 0; btn.classList.add("recording");
+          document.getElementById("recTimer").textContent = "🔴 تسجيل 0s";
+          recInterval = setInterval(() => { recSec++; document.getElementById("recTimer").textContent = `🔴 تسجيل ${recSec}s`; }, 1000);
+        } catch { alert("تعذر الوصول إلى الميكروفون."); }
+      } else mediaRecorder.stop();
+    };
+
+    // اتصال WebRTC
+    let pc = null, localStream = null;
+    const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+    function createPeerConnection(roomId) {
+      const conn = new RTCPeerConnection(rtcConfig);
+      conn.onicecandidate = (e) => { if (e.candidate) push(ref(db, `rooms/${roomId}/calls`), { type: "candidate", from: clientId, candidate: e.candidate.toJSON() }); };
+      conn.ontrack = (e) => { document.getElementById("remoteVideo").srcObject = e.streams[0]; document.getElementById("callStatus").textContent = "متصل"; };
+      return conn;
+    }
+    window.startCall = async (media) => {
+      const roomId = state.activeRoomId; if (!roomId) return;
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: media === "video" });
+        document.getElementById("localVideo").srcObject = localStream;
+        document.getElementById("videoBox").style.display = media === "video" ? "grid" : "none";
+        document.getElementById("callTitle").textContent = media === "video" ? "📹 اتصال كاميرا" : "📞 اتصال صوتي";
+        document.getElementById("callStatus").textContent = "جاري الاتصال...";
+        openModal("callModal");
+        pc = createPeerConnection(roomId);
+        localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+        const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+        await set(ref(db, `rooms/${roomId}/calls`), { type: "offer", media, from: clientId, senderName: state.username || "عضو", sdp: { type: offer.type, sdp: offer.sdp } });
+      } catch { alert("تعذر بدء الاتصال."); cleanupCallUI(); }
+    };
+    async function acceptIncomingCall(offerData) {
+      const roomId = state.activeRoomId; const media = offerData.media || "audio";
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: media === "video" });
+      document.getElementById("localVideo").srcObject = localStream;
+      document.getElementById("videoBox").style.display = media === "video" ? "grid" : "none";
+      document.getElementById("callTitle").textContent = media === "video" ? "📹 اتصال كاميرا" : "📞 اتصال صوتي";
+      document.getElementById("callStatus").textContent = "متصل";
+      openModal("callModal");
+      pc = createPeerConnection(roomId);
+      localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+      await pc.setRemoteDescription(new RTCSessionDescription(offerData.sdp));
+      const answer = await pc.createAnswer(); await pc.setLocalDescription(answer);
+      await set(ref(db, `rooms/${roomId}/calls`), { type: "answer", from: clientId, sdp: { type: answer.type, sdp: answer.sdp } });
+    }
+    window.toggleMuteCall = () => { const t = localStream?.getAudioTracks()[0]; if (!t) return; t.enabled = !t.enabled; document.getElementById("muteBtn").textContent = t.enabled ? "🎙️ كتم" : "🔇 مكتوم"; };
+    window.toggleCamCall = () => { const t = localStream?.getVideoTracks()[0]; if (!t) return; t.enabled = !t.enabled; document.getElementById("camBtn").textContent = t.enabled ? "📷 الكاميرا" : "🚫 مغلقة"; };
+    window.hangupCall = async () => { if (state.activeRoomId) await set(ref(db, `rooms/${state.activeRoomId}/calls`), { type: "hangup", from: clientId }); cleanupCallUI(); };
+    function cleanupCallUI() {
+      if (pc) { pc.close(); pc = null; }
+      if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+      document.getElementById("localVideo").srcObject = null; document.getElementById("remoteVideo").srcObject = null;
+      closeModal("callModal");
+    }
+
+    // إعدادات عامة وأمان
+    window.saveProfileName = async () => {
+      state.username = (document.getElementById("userNameInput").value || "مستخدم").trim();
+      saveState();
+      if (isAuthed && state.activeRoomId && state.joinedRooms[state.activeRoomId]) {
+        await update(ref(db, `rooms/${state.activeRoomId}/members/${clientId}`), { name: state.username, lastSeen: Date.now() });
+      }
+    };
+    window.toggleTheme = () => { state.theme = state.theme === "dark" ? "light" : "dark"; applyTheme(); saveState(); };
+    window.openSecurityModal = () => {
+      document.getElementById("secAuthBadge").textContent = isAuthed ? "مفعّل (Anonymous)" : "غير متصل";
+      document.getElementById("secClientId").textContent = clientId;
+      openModal("securityModal");
+    };
+    window.rotateClientId = () => {
+      if (!confirm("تغيير هوية الجهاز؟")) return;
+      clientId = "u_" + Math.random().toString(36).slice(2, 9);
+      localStorage.setItem("cybergram_client_id", clientId);
+      document.getElementById("secClientId").textContent = clientId;
+    };
+    window.resetLocalData = () => { if (confirm("مسح البيانات المحلية؟")) { localStorage.removeItem(STORAGE_KEY); location.reload(); } };
+    window.togglePin = () => {
+      if (state.pin) { if (confirm("إلغاء قفل PIN؟")) { state.pin = ""; saveState(); } return; }
+      const p = prompt("أدخل رمز PIN من 4 إلى 6 أرقام:");
+      if (p && /^\d{4,6}$/.test(p)) { state.pin = p; saveState(); document.getElementById("lockScreen").classList.add("active"); }
+    };
+    window.unlockApp = () => {
+      if (document.getElementById("pinInput").value === state.pin) { document.getElementById("lockScreen").classList.remove("active"); document.getElementById("pinInput").value = ""; }
+      else alert("رمز PIN غير صحيح.");
+    };
+    window.exportData = () => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
+      a.download = "cybergram-rooms.json"; a.click();
+    };
+
     document.getElementById("userNameInput").value = state.username || "مستخدم";
-    document.getElementById("roomIdInput").value = state.roomId || "room-1";
     applyTheme();
-    updateModeBadge();
     if (state.pin) document.getElementById("lockScreen").classList.add("active");
-    bindRoomListener();
-    renderAll();
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        isAuthed = true;
+        setStatus(`متصل (${user.uid.slice(0, 8)}...) • AES-GCM`);
+        bindRoomsIndex();
+        bindActiveRoom();
+      } else { isAuthed = false; setStatus("جاري تسجيل الدخول المجهول..."); }
+    });
+    signInAnonymously(auth).catch((e) => setStatus("خطأ مصادقة: " + e.message));
   </script>
 </body>
 </html>
