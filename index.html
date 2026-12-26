@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0e1621" />
-  <title>CyberGram — مراسلة تجريبية</title>
+  <title>CyberGram — مراسلة لحظية</title>
   <style>
     :root {
       --bg: #0e1621;
@@ -33,7 +33,6 @@
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 
-    /* Lock screen */
     #lockScreen {
       position: fixed; inset: 0; background: var(--bg); z-index: 50;
       display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px;
@@ -44,10 +43,9 @@
       padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel); color: var(--text);
     }
 
-    /* App layout */
     .app { display: flex; flex: 1; height: 100%; overflow: hidden; }
     .sidebar {
-      width: 340px; max-width: 100%; background: var(--panel); border-left: 1px solid var(--border);
+      width: 350px; max-width: 100%; background: var(--panel); border-left: 1px solid var(--border);
       display: flex; flex-direction: column;
     }
     .chat-area { flex: 1; display: flex; flex-direction: column; background: var(--bg); }
@@ -57,13 +55,23 @@
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
     .topbar-title { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; }
-    .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(42,171,238,0.16); color: var(--accent); }
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(42,171,238,0.16); color: var(--accent); cursor: pointer; }
+    .badge.live { background: rgba(34,197,94,0.18); color: #22c55e; }
 
     .icon-btn {
       border: 0; background: var(--panel-2); color: var(--text); border-radius: 10px;
       padding: 7px 10px; cursor: pointer; font-size: 13px;
     }
     .icon-btn:hover { opacity: 0.9; }
+
+    .live-bar {
+      padding: 8px 10px; background: var(--panel-2); border-bottom: 1px solid var(--border);
+      display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; font-size: 12px;
+    }
+    .live-bar input {
+      padding: 6px 9px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel); color: var(--text); outline: none; font-size: 12px;
+    }
 
     .search-box { padding: 10px; border-bottom: 1px solid var(--border); display: flex; gap: 8px; }
     .search-box input {
@@ -94,6 +102,7 @@
     }
     .msg.out { align-self: flex-start; background: var(--bubble-out); }
     .msg.in { align-self: flex-end; background: var(--bubble-in); border: 1px solid var(--border); }
+    .msg-sender { font-size: 11px; color: var(--accent); font-weight: 700; margin-bottom: 2px; }
     .msg img { max-width: 240px; border-radius: 10px; display: block; margin-bottom: 6px; }
     .msg-time { font-size: 10px; color: var(--muted); margin-top: 4px; text-align: left; }
 
@@ -131,7 +140,10 @@
   <div class="app">
     <aside class="sidebar">
       <div class="topbar">
-        <div class="topbar-title">CyberGram <span class="badge">محلي</span></div>
+        <div class="topbar-title">
+          CyberGram
+          <span id="modeBadge" class="badge live" onclick="toggleMode()" title="تبديل بين لحظي ومحلي">لحظي</span>
+        </div>
         <div style="display:flex;gap:6px;">
           <button class="icon-btn" onclick="toggleTheme()" title="الوضع">🌓</button>
           <button class="icon-btn" onclick="togglePin()" title="قفل PIN">🔒</button>
@@ -139,6 +151,12 @@
           <button class="icon-btn" onclick="document.getElementById('importFile').click()" title="استيراد JSON">⬆️</button>
           <input id="importFile" type="file" accept="application/json" hidden onchange="importData(event)" />
         </div>
+      </div>
+
+      <div class="live-bar">
+        <input id="userNameInput" type="text" placeholder="اسمك (مثلاً: علي)" onchange="updateLiveSettings()" />
+        <input id="roomIdInput" type="text" placeholder="رمز الغرفة (room-1)" onchange="updateLiveSettings()" />
+        <button class="icon-btn" onclick="reconnectRoom()">ربط</button>
       </div>
 
       <div class="search-box">
@@ -169,32 +187,43 @@
     </section>
   </div>
 
-  <script>
-    const STORAGE_KEY = "cybergram_v1";
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-app.js";
+    import { getDatabase, ref, push, onValue, off } from "https://www.gstatic.com/firebasejs/12.8.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCTXN-aEqsJRLIV3xeqFPnwDe4orezxhIU",
+      authDomain: "cyber-chat-633b8.firebaseapp.com",
+      databaseURL: "https://cyber-chat-633b8-default-rtdb.firebaseio.com",
+      projectId: "cyber-chat-633b8",
+      storageBucket: "cyber-chat-633b8.firebasestorage.app",
+      messagingSenderId: "432884426778",
+      appId: "1:432884426778:web:1dd9a339ddb5de008e09a3"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const STORAGE_KEY = "cybergram_v2";
+    const clientId = localStorage.getItem("cybergram_client_id") || ("u_" + Math.random().toString(36).slice(2, 9));
+    localStorage.setItem("cybergram_client_id", clientId);
+
     const defaultState = {
+      mode: "live",
       theme: "dark",
       pin: "",
-      activeId: "c1",
+      username: "مستخدم",
+      roomId: "room-1",
+      activeId: "room-1",
       chats: [
-        {
-          id: "c1",
-          name: "مجموعة الأمن السيبراني",
-          messages: [
-            { id: 1, dir: "in", text: "أهلاً! هذه نسخة واجهة تجريبية محلية شبيهة بتيليغرام.", time: "09:00" },
-            { id: 2, dir: "out", text: "جميلة جداً، سنربطها لاحقاً بقاعدة بيانات لحظية.", time: "09:01" }
-          ]
-        },
-        {
-          id: "c2",
-          name: "ملاحظات مشفّرة (محلية)",
-          messages: [
-            { id: 1, dir: "out", text: "تذكير: اختبار JSON والتصدير يعمل بدون إنترنت.", time: "أمس" }
-          ]
-        }
+        { id: "room-1", name: "غرفة الاختبار اللحظية (room-1)", messages: [] },
+        { id: "c2", name: "ملاحظات مشفّرة (محلية)", messages: [{ id: 1, dir: "out", text: "الوضع المحلي يعمل بدون إنترنت.", time: "أمس" }] }
       ]
     };
 
     let state = loadState();
+    let liveMessages = [];
+    let currentRef = null;
 
     function loadState() {
       try {
@@ -213,20 +242,76 @@
       return new Date().toLocaleTimeString("ar-IQ", { hour: "2-digit", minute: "2-digit" });
     }
 
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[s]));
+    }
+
     function applyTheme() {
       document.body.classList.toggle("light", state.theme === "light");
     }
 
-    function toggleTheme() {
+    function updateModeBadge() {
+      const badge = document.getElementById("modeBadge");
+      const isLive = state.mode === "live";
+      badge.textContent = isLive ? "لحظي" : "محلي";
+      badge.classList.toggle("live", isLive);
+    }
+
+    function bindRoomListener() {
+      if (currentRef) off(currentRef);
+      const room = (state.roomId || "room-1").trim();
+      currentRef = ref(db, `rooms/${room}/messages`);
+      onValue(currentRef, (snap) => {
+        const val = snap.val() || {};
+        liveMessages = Object.entries(val).map(([key, m]) => ({
+          id: key,
+          senderId: m.senderId,
+          senderName: m.senderName || "مجهول",
+          text: m.text || "",
+          img: m.img || "",
+          time: m.time || "",
+          dir: m.senderId === clientId ? "out" : "in"
+        }));
+        const roomChat = state.chats.find(c => c.id === "room-1");
+        if (roomChat) roomChat.name = `غرفة الاختبار اللحظية (${room})`;
+        renderAll();
+      });
+    }
+
+    function getActiveChat() {
+      return state.chats.find(c => c.id === state.activeId) || state.chats[0];
+    }
+
+    window.toggleMode = function () {
+      state.mode = state.mode === "live" ? "local" : "live";
+      saveState();
+      updateModeBadge();
+      renderAll();
+    };
+
+    window.updateLiveSettings = function () {
+      state.username = (document.getElementById("userNameInput").value || "مستخدم").trim();
+      state.roomId = (document.getElementById("roomIdInput").value || "room-1").trim();
+      saveState();
+    };
+
+    window.reconnectRoom = function () {
+      updateLiveSettings();
+      state.activeId = "room-1";
+      saveState();
+      bindRoomListener();
+      renderAll();
+    };
+
+    window.toggleTheme = function () {
       state.theme = state.theme === "dark" ? "light" : "dark";
       applyTheme();
       saveState();
-    }
+    };
 
-    function togglePin() {
+    window.togglePin = function () {
       if (state.pin) {
-        const ok = confirm("إلغاء قفل PIN؟");
-        if (ok) { state.pin = ""; saveState(); alert("تم إلغاء القفل."); }
+        if (confirm("إلغاء قفل PIN؟")) { state.pin = ""; saveState(); alert("تم إلغاء القفل."); }
         return;
       }
       const p = prompt("أدخل رمز PIN من 4 إلى 6 أرقام:");
@@ -237,9 +322,9 @@
       } else if (p !== null) {
         alert("الرمز يجب أن يكون أرقاماً فقط (4-6).");
       }
-    }
+    };
 
-    function unlockApp() {
+    window.unlockApp = function () {
       const val = document.getElementById("pinInput").value;
       if (val === state.pin) {
         document.getElementById("lockScreen").classList.remove("active");
@@ -247,9 +332,9 @@
       } else {
         alert("رمز PIN غير صحيح.");
       }
-    }
+    };
 
-    function newChat() {
+    window.newChat = function () {
       const name = prompt("اسم المحادثة أو الشخص:");
       if (!name || !name.trim()) return;
       const id = "c_" + Date.now();
@@ -258,69 +343,78 @@
       saveState();
       renderAll();
       document.body.classList.add("chat-open");
-    }
+    };
 
-    function openChat(id) {
+    window.openChat = function (id) {
       state.activeId = id;
       saveState();
-      renderMessages();
-      renderChats();
+      renderAll();
       document.body.classList.add("chat-open");
-    }
+    };
 
-    function closeChat() {
+    window.closeChat = function () {
       document.body.classList.remove("chat-open");
+    };
+
+    async function pushPayload(payload) {
+      const chat = getActiveChat();
+      if (!chat) return;
+
+      if (state.mode === "live" && chat.id === "room-1") {
+        const room = (state.roomId || "room-1").trim();
+        await push(ref(db, `rooms/${room}/messages`), {
+          senderId: clientId,
+          senderName: state.username || "مستخدم",
+          text: payload.text || "",
+          img: payload.img || "",
+          time: nowTime(),
+          createdAt: Date.now()
+        });
+      } else {
+        chat.messages.push({ id: Date.now(), dir: "out", time: nowTime(), ...payload });
+        saveState();
+        renderAll();
+      }
     }
 
-    function getActiveChat() {
-      return state.chats.find(c => c.id === state.activeId) || state.chats[0];
-    }
-
-    function sendMessage(e) {
+    window.sendMessage = async function (e) {
       e.preventDefault();
       const input = document.getElementById("msgInput");
       const text = input.value.trim();
-      const chat = getActiveChat();
-      if (!text || !chat) return;
-      chat.messages.push({ id: Date.now(), dir: "out", text, time: nowTime() });
+      if (!text) return;
       input.value = "";
-      saveState();
-      renderAll();
-    }
+      await pushPayload({ text });
+    };
 
-    function sendImage(e) {
+    window.sendImage = function (e) {
       const file = e.target.files[0];
-      const chat = getActiveChat();
-      if (!file || !chat) return;
+      if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
-        chat.messages.push({ id: Date.now(), dir: "out", img: reader.result, text: file.name, time: nowTime() });
-        saveState();
-        renderAll();
+      reader.onload = async () => {
+        await pushPayload({ img: reader.result, text: file.name });
       };
       reader.readAsDataURL(file);
       e.target.value = "";
-    }
+    };
 
-    function simulateReply() {
+    window.simulateReply = function () {
       const chat = getActiveChat();
       if (!chat) return;
-      const replies = ["وصلت الرسالة ✅", "ممتاز، التصميم واضح جداً.", "جاهز للانتقال لربط قاعدة البيانات اللحظية."];
-      const text = replies[Math.floor(Math.random() * replies.length)];
-      chat.messages.push({ id: Date.now(), dir: "in", text, time: nowTime() });
+      const replies = ["وصلت الرسالة ✅", "المزامنة اللحظية شغالة!", "جاهز للرفع على GitHub."];
+      chat.messages.push({ id: Date.now(), dir: "in", text: replies[Math.floor(Math.random() * replies.length)], time: nowTime() });
       saveState();
       renderAll();
-    }
+    };
 
-    function exportData() {
+    window.exportData = function () {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = "cybergram-backup.json";
       a.click();
-    }
+    };
 
-    function importData(e) {
+    window.importData = function (e) {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
@@ -334,20 +428,19 @@
             renderAll();
             alert("تم الاستيراد بنجاح.");
           }
-        } catch {
-          alert("ملف JSON غير صالح.");
-        }
+        } catch { alert("ملف JSON غير صالح."); }
       };
       reader.readAsText(file);
       e.target.value = "";
-    }
+    };
 
     function renderChats() {
       const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
       const list = document.getElementById("chatList");
       const filtered = state.chats.filter(c => c.name.toLowerCase().includes(q));
       list.innerHTML = filtered.map(c => {
-        const last = c.messages[c.messages.length - 1];
+        const msgs = (state.mode === "live" && c.id === "room-1") ? liveMessages : c.messages;
+        const last = msgs[msgs.length - 1];
         return `
           <div class="chat-item ${c.id === state.activeId ? "active" : ""}" onclick="openChat('${c.id}')">
             <div class="avatar">${c.name.trim()[0] || "C"}</div>
@@ -368,8 +461,10 @@
       document.getElementById("activeTitle").textContent = chat ? chat.name : "اختر محادثة";
       const box = document.getElementById("messages");
       if (!chat) { box.innerHTML = ""; return; }
-      box.innerHTML = chat.messages.map(m => `
+      const msgs = (state.mode === "live" && chat.id === "room-1") ? liveMessages : chat.messages;
+      box.innerHTML = msgs.map(m => `
         <div class="msg ${m.dir}">
+          ${m.dir === "in" && m.senderName ? `<div class="msg-sender">${escapeHtml(m.senderName)}</div>` : ""}
           ${m.img ? `<img src="${m.img}" alt="مرفق" />` : ""}
           <div>${escapeHtml(m.text || "")}</div>
           <div class="msg-time">${m.time || ""}</div>
@@ -378,17 +473,17 @@
       box.scrollTop = box.scrollHeight;
     }
 
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, s => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[s]));
-    }
-
     function renderAll() {
       renderChats();
       renderMessages();
     }
 
+    document.getElementById("userNameInput").value = state.username || "مستخدم";
+    document.getElementById("roomIdInput").value = state.roomId || "room-1";
     applyTheme();
+    updateModeBadge();
     if (state.pin) document.getElementById("lockScreen").classList.add("active");
+    bindRoomListener();
     renderAll();
   </script>
 </body>
